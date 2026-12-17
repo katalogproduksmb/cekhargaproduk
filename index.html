@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cek Harga Jajan Lebaran</title>
+  <!-- Library Scanner Barcode Gratis -->
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f4f6f8; color: #1f2937; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+    .container { width: 100%; max-width: 480px; background: #fff; min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+    header { background: #0f766e; color: #fff; padding: 18px 20px; text-align: center; }
+    header h1 { font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
+    header p { font-size: 0.85rem; opacity: 0.9; }
+    .status-bar { font-size: 0.78rem; text-align: center; padding: 8px 12px; background: #e6fffa; color: #0f766e; border-bottom: 1px solid #ccfbf1; }
+    .content { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+    #reader { width: 100%; border-radius: 12px; overflow: hidden; border: 2px solid #e5e7eb; background: #111827; }
+    .controls { display: flex; gap: 8px; }
+    .btn { flex: 1; padding: 12px; border: none; border-radius: 10px; font-weight: 600; font-size: 0.92rem; cursor: pointer; transition: 0.15s; }
+    .btn-primary { background: #0f766e; color: #fff; }
+    .btn-secondary { background: #f3f4f6; color: #374151; }
+    .btn:active { transform: scale(0.98); }
+    .search-box { display: flex; gap: 8px; }
+    .search-box input { flex: 1; padding: 12px 14px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 0.95rem; outline: none; }
+    .search-box input:focus { border-color: #0f766e; }
+    .result-card { display: none; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    .result-card.show { display: block; animation: fadeIn 0.2s ease; }
+    .result-img { width: 100%; height: 220px; object-fit: cover; background: #f3f4f6; }
+    .result-body { padding: 16px; }
+    .result-barcode { font-size: 0.78rem; color: #6b7280; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .result-name { font-size: 1.15rem; font-weight: 700; color: #111827; margin-bottom: 10px; }
+    .result-price-wrap { display: flex; align-items: baseline; gap: 6px; margin-bottom: 14px; }
+    .result-price { font-size: 1.9rem; font-weight: 800; color: #0f766e; }
+    .result-unit { font-size: 1rem; font-weight: 600; color: #6b7280; }
+    .not-found { display: none; text-align: center; padding: 18px; background: #fef2f2; color: #b91c1c; border-radius: 12px; border: 1px solid #fecaca; font-size: 0.92rem; }
+    .not-found.show { display: block; }
+    footer { text-align: center; font-size: 0.75rem; color: #9ca3af; padding: 14px; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Cek Harga Jajan Lebaran</h1>
+      <p>Arahkan kamera ke barcode kemasan produk</p>
+    </header>
+
+    <div id="statusBar" class="status-bar">Memuat data produk...</div>
+
+    <div class="content">
+      <!-- Area Kamera Scanner -->
+      <div id="reader"></div>
+
+      <div class="controls">
+        <button id="btnToggleCam" class="btn btn-secondary" onclick="toggleScanner()">Matikan Kamera</button>
+        <button class="btn btn-primary" onclick="resetScan()">Scan Ulang</button>
+      </div>
+
+      <!-- Cari Manual -->
+      <div class="search-box">
+        <input id="manualInput" type="text" placeholder="Ketik barcode atau nama jajan..." onkeypress="if(event.key==='Enter') searchManual()" />
+        <button class="btn btn-primary" style="flex: 0 0 auto; padding: 0 18px;" onclick="searchManual()">Cari</button>
+      </div>
+
+      <!-- Kartu Hasil Produk -->
+      <div id="resultCard" class="result-card">
+        <img id="resImg" class="result-img" src="" alt="Foto Produk" onerror="this.src='https://placehold.co/600x400?text=Foto+Tidak+Tersedia'" />
+        <div class="result-body">
+          <div id="resBarcode" class="result-barcode"></div>
+          <div id="resName" class="result-name"></div>
+          <div class="result-price-wrap">
+            <span id="resPrice" class="result-price"></span>
+            <span id="resUnit" class="result-unit"></span>
+          </div>
+          <button class="btn btn-primary" style="width: 100%;" onclick="resetScan()">Scan Produk Lain</button>
+        </div>
+      </div>
+
+      <!-- Pesan Tidak Ditemukan -->
+      <div id="notFound" class="not-found">
+        Produk dengan kode/nama tersebut belum ada di daftar. Coba scan ulang atau ketik manual.
+      </div>
+    </div>
+
+    <footer>Cek harga cepat tanpa aplikasi</footer>
+  </div>
+
+  <script>
+    // =========================================================
+    // GANTI LINK DI BAWAH INI DENGAN LINK CSV GOOGLE SHEETS LU
+    // =========================================================
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRcMPR7-4HsN27Bs6YZwxooYvmNjVofH1wMbYqXOhRZ-Ecr66OXurGitckTQF85EqlN-EzhfVQExWuN/pub?gid=466223287&single=true&output=csv";
+
+    let products = [];
+    let html5QrCode = null;
+    let isScanning = false;
+
+    function formatImageUrl(url) {
+      if (!url) return "https://placehold.co/600x400?text=Tanpa+Foto";
+      url = url.trim();
+      const driveMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
+      if (url.includes("drive.google.com") && driveMatch && driveMatch[1]) {
+        return `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w800`;
+      }
+      return url;
+    }
+
+    function formatRupiah(value) {
+      const cleanNum = String(value).replace(/[^\d]/g, "");
+      if (!cleanNum) return value;
+      return "Rp " + Number(cleanNum).toLocaleString("id-ID");
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { row.push(cell.trim()); cell = ""; }
+        else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cell.trim());
+          if (row.some(c => c !== "")) rows.push(row);
+          row = []; cell = "";
+        } else { cell += ch; }
+      }
+      if (cell || row.length) { row.push(cell.trim()); rows.push(row); }
+      return rows;
+    }
+
+    async function loadProducts() {
+      const statusBar = document.getElementById("statusBar");
+      if (!SHEET_CSV_URL || SHEET_CSV_URL.startsWith("GANTI_")) {
+        products = [
+          { barcode: "8991234567890", nama: "Nastar Wisman 500gr", satuan: "toples", harga: "85000", foto: "https://placehold.co/600x400?text=Nastar+Wisman" },
+          { barcode: "8991234567891", nama: "Kastengel Keju Edam 500gr", satuan: "toples", harga: "90000", foto: "https://placehold.co/600x400?text=Kastengel" },
+          { barcode: "8991234567892", nama: "Putri Salju Premium 400gr", satuan: "pack", harga: "70000", foto: "https://placehold.co/600x400?text=Putri+Salju" }
+        ];
+        statusBar.textContent = "Mode contoh aktif (isi link CSV Google Sheets di kode)";
+        return;
+      }
+
+      try {
+        const res = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
+        const csvText = await res.text();
+        const rows = parseCSV(csvText);
+        // Baris pertama dianggap header: barcode, nama, satuan, harga, foto
+        products = rows.slice(1).map(r => ({
+          barcode: (r[0] || "").trim(),
+          nama: (r[1] || "").trim(),
+          satuan: (r[2] || "").trim(),
+          harga: (r[3] || "").trim(),
+          foto: (r[4] || "").trim()
+        })).filter(p => p.barcode || p.nama);
+        statusBar.textContent = `Siap! ${products.length} produk dimuat dari Google Sheets`;
+      } catch (err) {
+        statusBar.textContent = "Gagal memuat Google Sheets. Cek link CSV & koneksi.";
+      }
+    }
+
+    function showProduct(item) {
+      document.getElementById("notFound").classList.remove("show");
+      document.getElementById("resBarcode").textContent = "Barcode: " + item.barcode;
+      document.getElementById("resName").textContent = item.nama;
+      document.getElementById("resPrice").textContent = formatRupiah(item.harga);
+      document.getElementById("resUnit").textContent = item.satuan ? "/ " + item.satuan : "";
+      document.getElementById("resImg").src = formatImageUrl(item.foto);
+      document.getElementById("resultCard").classList.add("show");
+    }
+
+    function findByCode(code) {
+      const target = code.trim().toLowerCase();
+      const found = products.find(p => p.barcode.toLowerCase() === target);
+      if (found) {
+        showProduct(found);
+        stopScanner();
+      } else {
+        document.getElementById("resultCard").classList.remove("show");
+        document.getElementById("notFound").classList.add("show");
+      }
+    }
+
+    function searchManual() {
+      const q = document.getElementById("manualInput").value.trim().toLowerCase();
+      if (!q) return;
+      const found = products.find(p =>
+        p.barcode.toLowerCase() === q ||
+        p.nama.toLowerCase().includes(q)
+      );
+      if (found) {
+        showProduct(found);
+        stopScanner();
+      } else {
+        document.getElementById("resultCard").classList.remove("show");
+        document.getElementById("notFound").classList.add("show");
+      }
+    }
+
+    function startScanner() {
+      if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+      if (isScanning) return;
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 160 } },
+        (decodedText) => findByCode(decodedText),
+        () => {}
+      ).then(() => {
+        isScanning = true;
+        document.getElementById("btnToggleCam").textContent = "Matikan Kamera";
+      }).catch(() => {
+        document.getElementById("btnToggleCam").textContent = "Nyalakan Kamera";
+      });
+    }
+
+    function stopScanner() {
+      if (html5QrCode && isScanning) {
+        html5QrCode.stop().then(() => {
+          isScanning = false;
+          document.getElementById("btnToggleCam").textContent = "Nyalakan Kamera";
+        });
+      }
+    }
+
+    function toggleScanner() {
+      if (isScanning) stopScanner();
+      else startScanner();
+    }
+
+    function resetScan() {
+      document.getElementById("resultCard").classList.remove("show");
+      document.getElementById("notFound").classList.remove("show");
+      document.getElementById("manualInput").value = "";
+      startScanner();
+    }
+
+    window.addEventListener("load", async () => {
+      await loadProducts();
+      startScanner();
+    });
+  </script>
+</body>
+</html>
