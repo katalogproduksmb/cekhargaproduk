@@ -40,6 +40,7 @@
       background: rgba(255, 255, 255, 0.62);
       border-left: 1px solid rgba(2, 132, 199, 0.16);
       border-right: 1px solid rgba(2, 132, 199, 0.16);
+      padding-bottom: 74px;
     }
 
     header {
@@ -151,7 +152,7 @@
     .btn:active { transform: scale(0.98); }
 
     .btn-glass {
-      background: rgba(255, 255, 255, 0.82);
+      background: rgba(255, 255, 255, 0.86);
       color: #0c4a6e;
     }
 
@@ -162,13 +163,20 @@
       font-weight: 700;
     }
 
+    .btn-wa {
+      background: #16a34a;
+      border-color: #15803d;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
     .search-box {
       display: flex;
       gap: 8px;
     }
 
-    .search-box input {
-      flex: 1;
+    .search-box input, .cart-note-input {
+      width: 100%;
       padding: 9px 12px;
       border: 1px solid rgba(2, 132, 199, 0.35);
       border-radius: 9px;
@@ -178,7 +186,9 @@
       outline: none;
     }
 
-    .search-box input:focus {
+    .search-box input { flex: 1; }
+
+    .search-box input:focus, .cart-note-input:focus {
       border-color: #0284c7;
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.3);
     }
@@ -216,14 +226,17 @@
       border-radius: 10px;
       background: #ffffff;
       border: 1px solid rgba(2, 132, 199, 0.18);
-      cursor: pointer;
       text-align: left;
       width: 100%;
       color: #0f172a;
     }
 
-    .showcase-item:active {
-      background: #e0f2fe;
+    .showcase-select {
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
     }
 
     .showcase-thumb {
@@ -259,8 +272,21 @@
       font-size: 0.86rem;
       font-weight: 800;
       color: #0369a1;
-      margin-top: auto;
     }
+
+    .showcase-add-btn {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(2, 132, 199, 0.3);
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .showcase-add-btn:active { background: #bae6fd; }
 
     .load-more-wrap {
       margin-top: 8px;
@@ -332,6 +358,11 @@
       border: 1px solid rgba(2, 132, 199, 0.2);
     }
 
+    .result-actions {
+      display: flex;
+      gap: 8px;
+    }
+
     .not-found {
       display: none;
       text-align: center;
@@ -345,6 +376,125 @@
     }
 
     .not-found.show { display: block; }
+
+    .cart-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: #0c4a6e;
+      color: #ffffff;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-top: 1px solid rgba(186, 230, 253, 0.35);
+      z-index: 30;
+    }
+
+    .cart-bar-info {
+      font-size: 0.82rem;
+      line-height: 1.25;
+    }
+
+    .cart-bar-total {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #7dd3fc;
+    }
+
+    .cart-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 50;
+      justify-content: center;
+      align-items: flex-end;
+    }
+
+    .cart-modal-backdrop.show { display: flex; }
+
+    .cart-modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 82vh;
+      background: #f8fafc;
+      color: #0f172a;
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cart-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 8px;
+    }
+
+    .cart-items {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .cart-row {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cart-row-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .cart-row-sub {
+      font-size: 0.73rem;
+      color: #475569;
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .qty-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid #94a3b8;
+      background: #e0f2fe;
+      color: #0c4a6e;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .cart-summary-note {
+      font-size: 0.74rem;
+      color: #334155;
+      background: #e0f2fe;
+      padding: 8px 10px;
+      border-radius: 9px;
+      line-height: 1.35;
+    }
 
     footer {
       text-align: center;
@@ -365,7 +515,7 @@
       </div>
       <div class="brand-tag">SURYAMART BANDUNG</div>
       <h1>Cek Harga Produk</h1>
-      <p>Scroll etalase harga, scan barcode kemasan, atau cari produk</p>
+      <p>Pilih produk ke keranjang, lalu kirim list belanja ke WA admin</p>
     </header>
 
     <div id="statusBar" class="status-bar">Memuat data produk...</div>
@@ -416,7 +566,10 @@
           </div>
           <img id="resImg" class="result-img" src="" alt="Foto Produk" onerror="this.src='https://placehold.co/300x300/f1f5f9/0f172a?text=Produk'" />
         </div>
-        <button class="btn btn-glass" style="width: 100%;" onclick="resetScan()">Scan Produk Lain</button>
+        <div class="result-actions">
+          <button class="btn btn-blue" onclick="addActiveProductToCart()">+ Keranjang</button>
+          <button class="btn btn-glass" onclick="resetScan()">Scan Lain</button>
+        </div>
       </div>
 
       <div id="notFound" class="not-found">
@@ -424,20 +577,67 @@
       </div>
     </div>
 
-    <footer>Cek harga cepat tanpa aplikasi &bull; SURYAMART BANDUNG</footer>
+    <footer>Cek harga &amp; list belanja via WA &bull; SURYAMART BANDUNG</footer>
+  </div>
+
+  <div class="cart-bar">
+    <div class="cart-bar-info">
+      <div>Keranjang: <strong id="cartCountText">0 item</strong></div>
+      <div class="cart-bar-total">Est. <span id="cartTotalText">Rp 0</span></div>
+    </div>
+    <button type="button" class="btn btn-wa" style="flex:0 0 auto; padding:8px 14px;" onclick="openCartModal()">
+      Lihat List &amp; WA
+    </button>
+  </div>
+
+  <div id="cartModalBackdrop" class="cart-modal-backdrop" onclick="if(event.target===this) closeCartModal()">
+    <div class="cart-modal">
+      <div class="cart-modal-head">
+        <strong>List Belanja (Menunggu Cek Stok)</strong>
+        <button type="button" class="btn btn-glass" style="flex:0 0 auto; padding:5px 10px;" onclick="closeCartModal()">Tutup</button>
+      </div>
+
+      <input id="buyerNameInput" class="cart-note-input" type="text" placeholder="Nama pembeli (opsional)" oninput="saveCartState()" />
+
+      <div id="cartItemsContainer" class="cart-items"></div>
+
+      <div class="cart-summary-note">
+        Estimasi awal: <strong id="modalTotalText">Rp 0</strong>. Stok real dicek admin toko di WA; pembayaran QRIS/transfer setelah list fix.
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-glass" style="flex:0 0 auto;" onclick="clearCart()">Kosongkan</button>
+        <button type="button" class="btn btn-wa" onclick="sendCartToWa()">Kirim List ke WA Admin</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRcMPR7-4HsN27Bs6YZwxooYvmNjVofH1wMbYqXOhRZ-Ecr66OXurGitckTQF85EqlN-EzhfVQExWuN/pub?gid=466223287&single=true&output=csv";
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRcMPR7-4HsN27Bs6YZwxooYvmNjVofH1wMbYqX0hRZ-Ecr660XurGitckTQF85EqIN-EzhfVQExWuN/pub?gid=466223287&single=true&output=csv";
+    const WA_ADMIN_NUMBER = "628563566724"; // Ganti dengan nomor WA admin (format 62...)
+    const CART_STORAGE_KEY = "suryamart_cart_v1";
     const PAGE_SIZE = 20;
 
     let products = [];
     let filteredProducts = [];
     let visibleCount = PAGE_SIZE;
+    let activeProduct = null;
+    let cart = [];
     let html5QrCode = null;
     let isScanning = false;
     let isShowcaseOpen = false;
     let debounceTimer = null;
+
+    function parsePriceNumber(value) {
+      const cleanNum = String(value || "").replace(/[^\d]/g, "");
+      return cleanNum ? Number(cleanNum) : 0;
+    }
+
+    function formatRupiah(value) {
+      const num = typeof value === "number" ? value : parsePriceNumber(value);
+      if (!num && String(value || "").trim()) return String(value).trim();
+      return "Rp " + num.toLocaleString("id-ID");
+    }
 
     function formatImageUrl(url) {
       if (!url) return "https://placehold.co/300x300/f1f5f9/0f172a?text=Produk";
@@ -447,12 +647,6 @@
         return `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w800`;
       }
       return url;
-    }
-
-    function formatRupiah(value) {
-      const cleanNum = String(value).replace(/[^\d]/g, "");
-      if (!cleanNum) return value;
-      return "Rp " + Number(cleanNum).toLocaleString("id-ID");
     }
 
     function parseCSV(text) {
@@ -474,6 +668,158 @@
       return rows;
     }
 
+    function saveCartState() {
+      try {
+        const payload = {
+          buyerName: document.getElementById("buyerNameInput").value || "",
+          items: cart
+        };
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function loadCartState() {
+      try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        cart = Array.isArray(parsed.items) ? parsed.items : [];
+        if (parsed.buyerName) {
+          document.getElementById("buyerNameInput").value = parsed.buyerName;
+        }
+      } catch (e) {
+        cart = [];
+      }
+    }
+
+    function getCartKey(item) {
+      return (item.barcode || "").trim() || `idx_${item._idx}`;
+    }
+
+    function addToCartByIndex(idx) {
+      const item = products[idx];
+      if (!item) return;
+      const key = getCartKey(item);
+      const existing = cart.find(c => c.key === key);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          key,
+          barcode: item.barcode,
+          nama: item.nama,
+          satuan: item.satuan,
+          hargaNum: item.hargaNum,
+          qty: 1
+        });
+      }
+      saveCartState();
+      updateCartSummaryUI();
+      document.getElementById("statusBar").textContent = `Ditambahkan ke keranjang: ${item.nama}`;
+    }
+
+    function addActiveProductToCart() {
+      if (!activeProduct) return;
+      addToCartByIndex(activeProduct._idx);
+    }
+
+    function changeCartQty(key, delta) {
+      const target = cart.find(c => c.key === key);
+      if (!target) return;
+      target.qty += delta;
+      if (target.qty <= 0) {
+        cart = cart.filter(c => c.key !== key);
+      }
+      saveCartState();
+      updateCartSummaryUI();
+      renderCartModal();
+    }
+
+    function clearCart() {
+      cart = [];
+      saveCartState();
+      updateCartSummaryUI();
+      renderCartModal();
+    }
+
+    function updateCartSummaryUI() {
+      const totalQty = cart.reduce((sum, c) => sum + c.qty, 0);
+      const totalEst = cart.reduce((sum, c) => sum + (c.hargaNum * c.qty), 0);
+      document.getElementById("cartCountText").textContent = `${totalQty} item`;
+      document.getElementById("cartTotalText").textContent = formatRupiah(totalEst);
+      document.getElementById("modalTotalText").textContent = formatRupiah(totalEst);
+    }
+
+    function renderCartModal() {
+      const container = document.getElementById("cartItemsContainer");
+      if (!cart.length) {
+        container.innerHTML = `<div style="text-align:center; padding:18px; color:#64748b; font-size:0.84rem;">Keranjang masih kosong. Pilih produk dari etalase atau hasil scan.</div>`;
+        return;
+      }
+      container.innerHTML = cart.map(item => `
+        <div class="cart-row">
+          <div style="min-width:0; flex:1;">
+            <div class="cart-row-name">${item.nama}</div>
+            <div class="cart-row-sub">${item.barcode ? item.barcode + " &bull; " : ""}${formatRupiah(item.hargaNum)}${item.satuan ? "/" + item.satuan : ""}</div>
+          </div>
+          <div class="qty-controls">
+            <button type="button" class="qty-btn" onclick="changeCartQty('${item.key}', -1)">-</button>
+            <span style="min-width:22px; text-align:center; font-weight:700; font-size:0.85rem;">${item.qty}</span>
+            <button type="button" class="qty-btn" onclick="changeCartQty('${item.key}', 1)">+</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openCartModal() {
+      renderCartModal();
+      updateCartSummaryUI();
+      document.getElementById("cartModalBackdrop").classList.add("show");
+    }
+
+    function closeCartModal() {
+      document.getElementById("cartModalBackdrop").classList.remove("show");
+    }
+
+    function buildWaMessage() {
+      const buyerName = (document.getElementById("buyerNameInput").value || "").trim();
+      const lines = [
+        "Halo Admin *SURYAMART BANDUNG*, saya ingin konfirmasi list belanja (mohon cek ketersediaan stok dulu):",
+        buyerName ? `Nama: ${buyerName}` : "",
+        "",
+        "*Daftar Produk:*"
+      ].filter(Boolean);
+
+      let totalEst = 0;
+      cart.forEach((item, i) => {
+        const sub = item.hargaNum * item.qty;
+        totalEst += sub;
+        const unitLabel = item.satuan ? `/${item.satuan}` : "";
+        const codeLabel = item.barcode ? ` [${item.barcode}]` : "";
+        lines.push(`${i + 1}. ${item.nama}${codeLabel} — ${item.qty}x @ ${formatRupiah(item.hargaNum)}${unitLabel}`);
+      });
+
+      lines.push(
+        "",
+        `Estimasi awal: *${formatRupiah(totalEst)}*`,
+        "Mohon info produk yang ready & yang kosong. Setelah list fix, saya siap bayar via QRIS / transfer."
+      );
+      return lines.join("\n");
+    }
+
+    function sendCartToWa() {
+      if (!cart.length) {
+        alert("Keranjang masih kosong.");
+        return;
+      }
+      const cleanPhone = WA_ADMIN_NUMBER.replace(/[^\d]/g, "");
+      const text = encodeURIComponent(buildWaMessage());
+      const url = cleanPhone
+        ? `https://wa.me/${cleanPhone}?text=${text}`
+        : `https://wa.me/?text=${text}`;
+      window.open(url, "_blank", "noopener");
+    }
+
     function renderShowcase(resetPaging = false) {
       if (resetPaging) visibleCount = PAGE_SIZE;
       const container = document.getElementById("showcaseList");
@@ -488,12 +834,15 @@
 
       const slice = filteredProducts.slice(0, visibleCount);
       container.innerHTML = slice.map((item) => `
-        <button type="button" class="showcase-item" onclick="selectProductByIndex(${item._idx})">
-          <img class="showcase-thumb" src="${formatImageUrl(item.foto)}" alt="${item.nama}" loading="lazy" decoding="async" onerror="this.src='https://placehold.co/240x240/f1f5f9/0f172a?text=Produk'" />
-          <div class="showcase-name">${item.nama || "Produk tanpa nama"}</div>
-          <div class="showcase-code">${item.barcode ? "Barcode: " + item.barcode : "Tanpa barcode"}</div>
-          <div class="showcase-price">${item.hargaFormatted}${item.satuan ? "/" + item.satuan : ""}</div>
-        </button>
+        <div class="showcase-item">
+          <div class="showcase-select" onclick="selectProductByIndex(${item._idx})">
+            <img class="showcase-thumb" src="${formatImageUrl(item.foto)}" alt="${item.nama}" loading="lazy" decoding="async" onerror="this.src='https://placehold.co/240x240/f1f5f9/0f172a?text=Produk'" />
+            <div class="showcase-name">${item.nama || "Produk tanpa nama"}</div>
+            <div class="showcase-code">${item.barcode ? "Barcode: " + item.barcode : "Tanpa barcode"}</div>
+            <div class="showcase-price">${item.hargaFormatted}${item.satuan ? "/" + item.satuan : ""}</div>
+          </div>
+          <button type="button" class="showcase-add-btn" onclick="addToCartByIndex(${item._idx})">+ Keranjang</button>
+        </div>
       `).join("");
 
       const remaining = filteredProducts.length - slice.length;
@@ -556,12 +905,14 @@
           const satuan = (r[2] || "").trim();
           const harga = (r[3] || "").trim();
           const foto = (r[4] || "").trim();
+          const hargaNum = parsePriceNumber(harga);
           return {
             _idx: idx,
             barcode,
             nama,
             satuan,
             harga,
+            hargaNum,
             foto,
             barcodeLower: barcode.toLowerCase(),
             namaLower: nama.toLowerCase(),
@@ -577,6 +928,7 @@
     }
 
     function showProduct(item) {
+      activeProduct = item;
       document.getElementById("notFound").classList.remove("show");
       document.getElementById("resBarcode").textContent = "Barcode: " + item.barcode;
       document.getElementById("resName").textContent = item.nama;
@@ -593,6 +945,7 @@
         showProduct(found);
         stopScanner();
       } else {
+        activeProduct = null;
         document.getElementById("resultCard").classList.remove("show");
         document.getElementById("notFound").classList.add("show");
       }
@@ -628,6 +981,7 @@
         renderShowcase(true);
         setShowcaseOpen(true);
       } else {
+        activeProduct = null;
         document.getElementById("resultCard").classList.remove("show");
         setShowcaseOpen(false);
         document.getElementById("notFound").classList.add("show");
@@ -665,6 +1019,7 @@
     }
 
     function resetScan() {
+      activeProduct = null;
       document.getElementById("resultCard").classList.remove("show");
       document.getElementById("notFound").classList.remove("show");
       document.getElementById("manualInput").value = "";
@@ -674,6 +1029,8 @@
     }
 
     window.addEventListener("load", async () => {
+      loadCartState();
+      updateCartSummaryUI();
       await loadProducts();
       startScanner();
     });
