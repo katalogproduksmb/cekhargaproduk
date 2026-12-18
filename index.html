@@ -3,29 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SURYAMART BANDUNG - Cek Harga</title>
+  <title>SURYAMART BANDUNG - Cek Harga Produk</title>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 
     body {
       min-height: 100vh;
-      color: #f8fafc;
+      color: #0f172a;
       display: flex;
       justify-content: center;
       align-items: stretch;
-      background-color: #051e30;
+      background-color: #e0f2fe;
       background-image:
-        radial-gradient(circle at 15% 12%, rgba(56, 189, 248, 0.22) 0%, transparent 45%),
-        radial-gradient(circle at 88% 22%, rgba(14, 165, 233, 0.16) 0%, transparent 40%),
+        radial-gradient(circle at 15% 12%, rgba(255, 255, 255, 0.75) 0%, transparent 45%),
+        radial-gradient(circle at 88% 22%, rgba(56, 189, 248, 0.25) 0%, transparent 40%),
         repeating-linear-gradient(
           45deg,
-          rgba(125, 211, 252, 0.04) 0px,
-          rgba(125, 211, 252, 0.04) 1px,
+          rgba(2, 132, 199, 0.04) 0px,
+          rgba(2, 132, 199, 0.04) 1px,
           transparent 1px,
           transparent 14px
         ),
-        linear-gradient(160deg, #0c4a6e 0%, #082f49 55%, #051e30 100%);
+        linear-gradient(160deg, #e0f2fe 0%, #bae6fd 55%, #7dd3fc 100%);
       background-size: auto, auto, auto, cover;
       background-position: center, center, center, center;
       background-repeat: repeat, repeat, repeat, no-repeat;
@@ -37,16 +37,16 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      background: rgba(10, 42, 77, 0.72);
-      border-left: 1px solid rgba(186, 230, 253, 0.14);
-      border-right: 1px solid rgba(186, 230, 253, 0.14);
+      background: rgba(255, 255, 255, 0.62);
+      border-left: 1px solid rgba(2, 132, 199, 0.16);
+      border-right: 1px solid rgba(2, 132, 199, 0.16);
     }
 
     header {
       padding: 12px 14px 10px;
       text-align: center;
-      background: linear-gradient(180deg, rgba(2, 132, 199, 0.36) 0%, rgba(12, 48, 86, 0.1) 100%);
-      border-bottom: 1px solid rgba(186, 230, 253, 0.16);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(224, 242, 254, 0.4) 100%);
+      border-bottom: 1px solid rgba(2, 132, 199, 0.18);
     }
 
     .logos-row {
@@ -59,7 +59,8 @@
       border-radius: 12px;
       margin: 0 auto 8px;
       max-width: 100%;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(2, 132, 199, 0.14);
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.1);
     }
 
     .logos-row img {
@@ -80,8 +81,8 @@
     .brand-tag {
       font-size: 0.72rem;
       letter-spacing: 1.4px;
-      font-weight: 700;
-      color: #7dd3fc;
+      font-weight: 800;
+      color: #0284c7;
       text-transform: uppercase;
       margin-bottom: 2px;
     }
@@ -89,23 +90,24 @@
     header h1 {
       font-size: 1.18rem;
       font-weight: 800;
-      color: #ffffff;
+      color: #0c4a6e;
       margin-bottom: 2px;
     }
 
     header p {
       font-size: 0.78rem;
-      color: #e0f2fe;
+      color: #334155;
       line-height: 1.3;
     }
 
     .status-bar {
       font-size: 0.72rem;
+      font-weight: 600;
       text-align: center;
       padding: 5px 10px;
-      background: rgba(3, 105, 161, 0.78);
-      color: #bae6fd;
-      border-bottom: 1px solid rgba(186, 230, 253, 0.14);
+      background: #0284c7;
+      color: #f0f9ff;
+      border-bottom: 1px solid rgba(2, 132, 199, 0.25);
     }
 
     .content {
@@ -121,8 +123,8 @@
       max-height: 175px;
       border-radius: 12px;
       overflow: hidden;
-      border: 2px solid rgba(125, 211, 252, 0.35);
-      background: #061729;
+      border: 2px solid rgba(2, 132, 199, 0.4);
+      background: #0f172a;
     }
 
     #reader video {
@@ -139,7 +141,7 @@
     .btn {
       flex: 1;
       padding: 8px 12px;
-      border: 1px solid rgba(186, 230, 253, 0.25);
+      border: 1px solid rgba(2, 132, 199, 0.28);
       border-radius: 9px;
       font-weight: 600;
       font-size: 0.84rem;
@@ -149,13 +151,13 @@
     .btn:active { transform: scale(0.98); }
 
     .btn-glass {
-      background: rgba(255, 255, 255, 0.13);
-      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.82);
+      color: #0c4a6e;
     }
 
     .btn-blue {
       background: #0284c7;
-      border-color: #38bdf8;
+      border-color: #0369a1;
       color: #ffffff;
       font-weight: 700;
     }
@@ -168,7 +170,7 @@
     .search-box input {
       flex: 1;
       padding: 9px 12px;
-      border: 1px solid rgba(186, 230, 253, 0.35);
+      border: 1px solid rgba(2, 132, 199, 0.35);
       border-radius: 9px;
       font-size: 0.86rem;
       background: #ffffff;
@@ -177,8 +179,8 @@
     }
 
     .search-box input:focus {
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.3);
     }
 
     .showcase-toggle-row {
@@ -190,67 +192,74 @@
 
     .showcase-box {
       display: none;
-      background: rgba(6, 23, 41, 0.68);
-      border: 1px solid rgba(186, 230, 253, 0.22);
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(2, 132, 199, 0.25);
       border-radius: 12px;
       padding: 8px;
-      max-height: 240px;
+      max-height: 300px;
       overflow-y: auto;
     }
 
     .showcase-box.show { display: block; }
 
     .showcase-list {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
     }
 
     .showcase-item {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(186, 230, 253, 0.12);
+      flex-direction: column;
+      gap: 6px;
+      padding: 7px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid rgba(2, 132, 199, 0.18);
       cursor: pointer;
       text-align: left;
       width: 100%;
-      color: #f8fafc;
+      color: #0f172a;
     }
 
     .showcase-item:active {
-      background: rgba(56, 189, 248, 0.22);
+      background: #e0f2fe;
     }
 
-    .showcase-meta {
-      flex: 1;
-      min-width: 0;
+    .showcase-thumb {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #f1f5f9;
+      display: block;
     }
 
     .showcase-name {
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       font-weight: 700;
-      color: #ffffff;
+      color: #0f172a;
       line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 2rem;
+    }
+
+    .showcase-code {
+      font-size: 0.65rem;
+      color: #64748b;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .showcase-code {
-      font-size: 0.68rem;
-      color: #cbd5e1;
-      margin-top: 1px;
-    }
-
     .showcase-price {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 800;
-      color: #7dd3fc;
-      white-space: nowrap;
+      color: #0369a1;
+      margin-top: auto;
     }
 
     .load-more-wrap {
@@ -260,10 +269,11 @@
 
     .result-card {
       display: none;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(186, 230, 253, 0.3);
+      background: #ffffff;
+      border: 1px solid rgba(2, 132, 199, 0.28);
       border-radius: 13px;
       padding: 11px;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.12);
     }
 
     .result-card.show { display: block; }
@@ -280,7 +290,7 @@
 
     .result-barcode {
       font-size: 0.74rem;
-      color: #cbd5e1;
+      color: #64748b;
       margin-bottom: 3px;
       word-break: break-all;
     }
@@ -288,7 +298,7 @@
     .result-name {
       font-size: 0.95rem;
       font-weight: 700;
-      color: #ffffff;
+      color: #0f172a;
       line-height: 1.3;
       margin-bottom: 6px;
     }
@@ -303,13 +313,13 @@
     .result-price {
       font-size: 1.35rem;
       font-weight: 800;
-      color: #7dd3fc;
+      color: #0284c7;
     }
 
     .result-unit {
       font-size: 0.88rem;
       font-weight: 600;
-      color: #e2e8f0;
+      color: #475569;
     }
 
     .result-img {
@@ -318,19 +328,20 @@
       flex: 0 0 76px;
       border-radius: 10px;
       object-fit: cover;
-      background: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: #f1f5f9;
+      border: 1px solid rgba(2, 132, 199, 0.2);
     }
 
     .not-found {
       display: none;
       text-align: center;
       padding: 11px 12px;
-      background: rgba(220, 38, 38, 0.25);
-      border: 1px solid rgba(248, 113, 113, 0.45);
-      color: #fecaca;
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
       border-radius: 10px;
       font-size: 0.84rem;
+      font-weight: 500;
     }
 
     .not-found.show { display: block; }
@@ -338,9 +349,9 @@
     footer {
       text-align: center;
       font-size: 0.7rem;
-      color: #cbd5e1;
+      color: #334155;
       padding: 8px 12px 12px;
-      border-top: 1px solid rgba(186, 230, 253, 0.14);
+      border-top: 1px solid rgba(2, 132, 199, 0.16);
     }
   </style>
 </head>
@@ -353,7 +364,7 @@
         <img src="LOGO MILAD KE 2.png" alt="Logo Milad Suryamart Bandung" onerror="this.style.display='none'" />
       </div>
       <div class="brand-tag">SURYAMART BANDUNG</div>
-      <h1>CEK HARGA PRODUK</h1>
+      <h1>Cek Harga Produk</h1>
       <p>Scroll etalase harga, scan barcode kemasan, atau cari produk</p>
     </header>
 
@@ -388,7 +399,7 @@
         <div id="showcaseList" class="showcase-list"></div>
         <div id="loadMoreWrap" class="load-more-wrap" style="display:none;">
           <button id="btnLoadMore" type="button" class="btn btn-glass" style="width:100%;" onclick="loadMoreShowcase()">
-            Muat 25 Produk Lagi
+            Muat 20 Produk Lagi
           </button>
         </div>
       </div>
@@ -403,7 +414,7 @@
               <span id="resUnit" class="result-unit"></span>
             </div>
           </div>
-          <img id="resImg" class="result-img" src="" alt="Foto Produk" onerror="this.src='https://placehold.co/300x300/ffffff/0f172a?text=Produk'" />
+          <img id="resImg" class="result-img" src="" alt="Foto Produk" onerror="this.src='https://placehold.co/300x300/f1f5f9/0f172a?text=Produk'" />
         </div>
         <button class="btn btn-glass" style="width: 100%;" onclick="resetScan()">Scan Produk Lain</button>
       </div>
@@ -418,7 +429,7 @@
 
   <script>
     const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRcMPR7-4HsN27Bs6YZwxooYvmNjVofH1wMbYqXOhRZ-Ecr66OXurGitckTQF85EqlN-EzhfVQExWuN/pub?gid=466223287&single=true&output=csv";
-    const PAGE_SIZE = 25;
+    const PAGE_SIZE = 20;
 
     let products = [];
     let filteredProducts = [];
@@ -429,7 +440,7 @@
     let debounceTimer = null;
 
     function formatImageUrl(url) {
-      if (!url) return "https://placehold.co/300x300/ffffff/0f172a?text=Produk";
+      if (!url) return "https://placehold.co/300x300/f1f5f9/0f172a?text=Produk";
       url = url.trim();
       const driveMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
       if (url.includes("drive.google.com") && driveMatch && driveMatch[1]) {
@@ -470,7 +481,7 @@
       const btnLoadMore = document.getElementById("btnLoadMore");
 
       if (!filteredProducts.length) {
-        container.innerHTML = `<div style="text-align:center; padding:12px; font-size:0.8rem; color:#fecaca;">Tidak ada produk yang cocok di etalase.</div>`;
+        container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:12px; font-size:0.8rem; color:#991b1b;">Tidak ada produk yang cocok di etalase.</div>`;
         loadMoreWrap.style.display = "none";
         return;
       }
@@ -478,10 +489,9 @@
       const slice = filteredProducts.slice(0, visibleCount);
       container.innerHTML = slice.map((item) => `
         <button type="button" class="showcase-item" onclick="selectProductByIndex(${item._idx})">
-          <div class="showcase-meta">
-            <div class="showcase-name">${item.nama || "Produk tanpa nama"}</div>
-            <div class="showcase-code">${item.barcode ? "Barcode: " + item.barcode : "Tanpa barcode"}</div>
-          </div>
+          <img class="showcase-thumb" src="${formatImageUrl(item.foto)}" alt="${item.nama}" loading="lazy" decoding="async" onerror="this.src='https://placehold.co/240x240/f1f5f9/0f172a?text=Produk'" />
+          <div class="showcase-name">${item.nama || "Produk tanpa nama"}</div>
+          <div class="showcase-code">${item.barcode ? "Barcode: " + item.barcode : "Tanpa barcode"}</div>
           <div class="showcase-price">${item.hargaFormatted}${item.satuan ? "/" + item.satuan : ""}</div>
         </button>
       `).join("");
