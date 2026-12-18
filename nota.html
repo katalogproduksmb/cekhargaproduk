@@ -34,7 +34,9 @@
       <div style="font-weight:800; color:#0c4a6e;">SURYAMART BANDUNG</div>
       <div style="font-size:0.78rem; color:#64748b;">Nota List Belanja (Cek Stok Admin)</div>
     </div>
+
     <div id="metaBox" class="meta">Memuat data nota...</div>
+
     <table>
       <thead>
         <tr>
@@ -46,32 +48,48 @@
       </thead>
       <tbody id="itemsBody"></tbody>
     </table>
+
     <div class="total-box">
       <span>Estimasi Awal</span>
       <span id="totalText">Rp 0</span>
     </div>
+
     <div class="note">
       *Admin: centang/tandai item yang ready atau kosong di rekap chat WA, lalu kirim info pembayaran QRIS / transfer.
     </div>
+
     <div class="actions">
       <button class="btn btn-print" onclick="window.print()">Cetak / Simpan PDF</button>
     </div>
   </div>
+
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwONF3qRDDkm0WKj0ee7dKVKR1a53--bJnZvhoCcIDYj_0eVfD_VnCQgZGBz8GANcDW/exec";
-    function rupiah(n) { return "Rp " + Number(n || 0).toLocaleString("id-ID"); }
+
+    function rupiah(n) {
+      return "Rp " + Number(n || 0).toLocaleString("id-ID");
+    }
+
     (async function init() {
       const id = new URLSearchParams(location.search).get("id");
       const metaBox = document.getElementById("metaBox");
-      if (!id) { metaBox.textContent = "ID nota tidak ditemukan di URL."; return; }
+      if (!id) {
+        metaBox.textContent = "ID nota tidak ditemukan di URL.";
+        return;
+      }
       try {
         const res = await fetch(`${APPS_SCRIPT_URL}?id=${encodeURIComponent(id)}`);
         const data = await res.json();
-        if (!data.ok) { metaBox.textContent = data.error || "Nota tidak ditemukan."; return; }
+        if (!data.ok) {
+          metaBox.textContent = data.error || "Nota tidak ditemukan.";
+          return;
+        }
         const o = data.order;
         const tgl = new Date(o.createdAt).toLocaleString("id-ID");
         metaBox.innerHTML = `<strong>ID:</strong> ${o.id}<br><strong>Pembeli:</strong> ${o.buyerName}<br><strong>Waktu:</strong> ${tgl}`;
-        document.getElementById("itemsBody").innerHTML = o.items.map((it, idx) => `
+
+        const tbody = document.getElementById("itemsBody");
+        tbody.innerHTML = o.items.map((it, idx) => `
           <tr>
             <td><strong>${idx + 1}. ${it.nama}</strong><br><span style="font-size:0.72rem;color:#64748b;">${it.barcode || "-"}</span></td>
             <td>${it.qty}x</td>
@@ -79,26 +97,12 @@
             <td><input type="checkbox" aria-label="Ready" /></td>
           </tr>
         `).join("");
+
         document.getElementById("totalText").textContent = rupiah(o.totalEst);
-      } catch (e) { metaBox.textContent = "Gagal memuat nota."; }
+      } catch (e) {
+        metaBox.textContent = "Gagal memuat nota.";
+      }
     })();
   </script>
 </body>
 </html>
-```[cite: 6]
-
----
-
-### 2. Edit `index.html`: Copas 3 Bagian Ini Saja
-
-**A. Di dekat `WA_ADMIN_NUMBER` (tambah 1 baris):**
-```javascript
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwONF3qRDDkm0WKj0ee7dKVKR1a53--bJnZvhoCcIDYj_0eVfD_VnCQgZGBz8GANcDW/exec";
-```[cite: 6]
-
-**B. Di dalam `<div id="cartModalBackdrop">` (ganti baris tombol paling bawah):**
-```html
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-glass" style="flex:0 0 auto;" onclick="clearCart()">Kosongkan</button>
-        <button type="button" class="btn btn-wa" onclick="sendOrderLinkToWa()">Kirim Link Nota ke WA</button>
-      </div>
