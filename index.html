@@ -608,9 +608,8 @@
       </div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-glass" style="flex:0 0 auto;" onclick="clearCart()">Kosongkan</button>
-        <button type="button" class="btn btn-blue" onclick="downloadReceiptPdf()">Unduh Nota PDF</button>
-        <button type="button" class="btn btn-wa" onclick="downloadPdfAndOpenWa()">PDF + WA Admin</button>
+<button type="button" class="btn btn-glass" style="flex:0 0 auto;" onclick="clearCart()">Kosongkan</button>
+        <button type="button" class="btn btn-wa" onclick="sendOrderLinkToWa(this)">Kirim Link Nota ke WA</button>
       </div>
     </div>
   </div>
@@ -619,6 +618,7 @@
     const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRcMPR7-4HsN27Bs6YZwxooYvmNjVofH1wMbYqXOhRZ-Ecr66OXurGitckTQF85EqlN-EzhfVQExWuN/pub?gid=466223287&single=true&output=csv";
     const WA_ADMIN_NUMBER = "628563566724"; // Ganti dengan nomor WA admin (format 62...)
     const CART_STORAGE_KEY = "suryamart_cart_v1";
+    const NOTA_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwONF3qRDDkm0WKj0ee7dKVKR1a53--bJnZvhoCcIDYj_0eVfD_VnCQgZGBz8GANcDW/exec";
     const PAGE_SIZE = 20;
 
     let products = [];
@@ -1189,6 +1189,94 @@
       await loadProducts();
       startScanner();
     });
+    function buildNotaUrl(orderId) {
+      const base = location.href.split("#")[0].split("?")[0];
+      const folder = base.endsWith("/") ? base : base.replace(/[^/]*$/, "");
+      return `${folder}nota.html?id=${encodeURIComponent(orderId)}`;
+    }
+
+    function buildWaOrderText({ buyerName, totalEst, orderId, notaUrl }) {
+      const lines = [
+        "Halo Admin *SURYAMART BANDUNG*, saya mau konfirmasi list belanja:",
+        `Nama: ${buyerName}`,
+        orderId ? `ID Nota: *${orderId}*` : "",
+        notaUrl ? `Link Nota: ${notaUrl}` : "",
+        `Estimasi awal: *${formatRupiah(totalEst)}*`,
+        "Mohon cek stok real ya. Setelah fix, saya siap bayar QRIS / transfer."
+      ].filter(Boolean);
+
+      if (!notaUrl && Array.isArray(cart) && cart.length) {
+        lines.push("", "Rincian sementara:");
+        cart.forEach((item, idx) => {
+          const sub = (item.hargaNum || 0) * (item.qty || 0);
+          lines.push(`${idx + 1}. ${item.nama} (${item.qty}x) = ${formatRupiah(sub)}`);
+        });
+      }
+      return lines.join("\n");
+    }
+
+    async function sendOrderLinkToWa(triggerBtn) {
+      if (!Array.isArray(cart) || !cart.length) {
+        alert("Keranjang masih kosong.");
+        return;
+      }
+
+      const buyerName = (document.getElementById("buyerNameInput")?.value || "").trim() || "Pelanggan";
+      const totalEst = cart.reduce((sum, item) => sum + ((item.hargaNum || 0) * (item.qty || 0)), 0);
+      const statusBar = document.getElementById("statusBar");
+
+      const waTab = window.open("", "_blank");
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.textContent = "Membuat Nota...";
+      }
+      if (statusBar) statusBar.textContent = "Menyimpan nota ke Google Sheets...";
+
+      let orderId = "";
+      let notaUrl = "";
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+
+        const res = await fetch(NOTA_APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ buyerName, totalEst, items: cart }),
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+
+        const data = await res.json();
+        if (data && data.ok && data.id) {
+          orderId = String(data.id).trim();
+          notaUrl = buildNotaUrl(orderId);
+        }
+      } catch (err) {}
+
+      const waText = buildWaOrderText({ buyerName, totalEst, orderId, notaUrl });
+      const cleanPhone = String(typeof WA_ADMIN_NUMBER !== "undefined" ? WA_ADMIN_NUMBER : "").replace(/[^\d]/g, "");
+      const waUrl = cleanPhone
+        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waText)}`
+        : `https://wa.me/?text=${encodeURIComponent(waText)}`;
+
+      if (statusBar) {
+        statusBar.textContent = orderId
+          ? `Nota ${orderId} tersimpan. Membuka WhatsApp...`
+          : "Membuka WhatsApp dengan ringkasan teks...";
+      }
+
+      if (waTab && !waTab.closed) {
+        waTab.location.replace(waUrl);
+      } else {
+        location.href = waUrl;
+      }
+
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = "Kirim Link Nota ke WA";
+      }
+    }
   </script>
 </body>
 </html>
