@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SURYAMART BANDUNG - CEK HARGA PRODUK</title>
+  <title>SURYAMART BANDUNG - Cek Harga</title>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -181,6 +181,83 @@
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
     }
 
+    .showcase-toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .showcase-box {
+      display: none;
+      background: rgba(6, 23, 41, 0.68);
+      border: 1px solid rgba(186, 230, 253, 0.22);
+      border-radius: 12px;
+      padding: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .showcase-box.show { display: block; }
+
+    .showcase-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .showcase-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(186, 230, 253, 0.12);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      color: #f8fafc;
+    }
+
+    .showcase-item:active {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .showcase-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .showcase-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .showcase-code {
+      font-size: 0.68rem;
+      color: #cbd5e1;
+      margin-top: 1px;
+    }
+
+    .showcase-price {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    .load-more-wrap {
+      margin-top: 8px;
+      text-align: center;
+    }
+
     .result-card {
       display: none;
       background: rgba(255, 255, 255, 0.12);
@@ -276,8 +353,8 @@
         <img src="LOGO MILAD KE 2.png" alt="Logo Milad Suryamart Bandung" onerror="this.style.display='none'" />
       </div>
       <div class="brand-tag">SURYAMART BANDUNG</div>
-      <h1>Cek Harga Jajan Lebaran</h1>
-      <p>Arahkan kamera ke barcode kemasan produk atau cari produk</p>
+      <h1>CEK HARGA PRODUK</h1>
+      <p>Scroll etalase harga, scan barcode kemasan, atau cari produk</p>
     </header>
 
     <div id="statusBar" class="status-bar">Memuat data produk...</div>
@@ -291,8 +368,29 @@
       </div>
 
       <div class="search-box">
-        <input id="manualInput" type="text" placeholder="Ketik barcode atau nama jajan..." onkeypress="if(event.key==='Enter') searchManual()" />
+        <input
+          id="manualInput"
+          type="text"
+          placeholder="Ketik barcode atau nama produk..."
+          oninput="debouncedSearchInput()"
+          onkeypress="if(event.key==='Enter') searchManual()"
+        />
         <button class="btn btn-blue" style="flex: 0 0 auto; padding: 0 16px;" onclick="searchManual()">Cari</button>
+      </div>
+
+      <div class="showcase-toggle-row">
+        <button id="btnShowcase" class="btn btn-glass" onclick="toggleShowcase()">
+          Lihat Etalase Harga
+        </button>
+      </div>
+
+      <div id="showcaseBox" class="showcase-box">
+        <div id="showcaseList" class="showcase-list"></div>
+        <div id="loadMoreWrap" class="load-more-wrap" style="display:none;">
+          <button id="btnLoadMore" type="button" class="btn btn-glass" style="width:100%;" onclick="loadMoreShowcase()">
+            Muat 25 Produk Lagi
+          </button>
+        </div>
       </div>
 
       <div id="resultCard" class="result-card">
@@ -305,13 +403,13 @@
               <span id="resUnit" class="result-unit"></span>
             </div>
           </div>
-          <img id="resImg" class="result-img" src="" alt="Foto Produk" onerror="this.src='https://placehold.co/300x300/ffffff/0f172a?text=Jajan'" />
+          <img id="resImg" class="result-img" src="" alt="Foto Produk" onerror="this.src='https://placehold.co/300x300/ffffff/0f172a?text=Produk'" />
         </div>
         <button class="btn btn-glass" style="width: 100%;" onclick="resetScan()">Scan Produk Lain</button>
       </div>
 
       <div id="notFound" class="not-found">
-        Produk dengan kode/nama tersebut belum ada di daftar. Coba scan ulang atau ketik manual.
+        Produk dengan kode/nama tersebut belum ada di daftar. Coba scroll etalase, scan ulang, atau cek ejaan pencarian.
       </div>
     </div>
 
@@ -320,12 +418,18 @@
 
   <script>
     const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRcMPR7-4HsN27Bs6YZwxooYvmNjVofH1wMbYqXOhRZ-Ecr66OXurGitckTQF85EqlN-EzhfVQExWuN/pub?gid=466223287&single=true&output=csv";
+    const PAGE_SIZE = 25;
+
     let products = [];
+    let filteredProducts = [];
+    let visibleCount = PAGE_SIZE;
     let html5QrCode = null;
     let isScanning = false;
+    let isShowcaseOpen = false;
+    let debounceTimer = null;
 
     function formatImageUrl(url) {
-      if (!url) return "https://placehold.co/300x300/ffffff/0f172a?text=Jajan";
+      if (!url) return "https://placehold.co/300x300/ffffff/0f172a?text=Produk";
       url = url.trim();
       const driveMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
       if (url.includes("drive.google.com") && driveMatch && driveMatch[1]) {
@@ -359,19 +463,103 @@
       return rows;
     }
 
+    function renderShowcase(resetPaging = false) {
+      if (resetPaging) visibleCount = PAGE_SIZE;
+      const container = document.getElementById("showcaseList");
+      const loadMoreWrap = document.getElementById("loadMoreWrap");
+      const btnLoadMore = document.getElementById("btnLoadMore");
+
+      if (!filteredProducts.length) {
+        container.innerHTML = `<div style="text-align:center; padding:12px; font-size:0.8rem; color:#fecaca;">Tidak ada produk yang cocok di etalase.</div>`;
+        loadMoreWrap.style.display = "none";
+        return;
+      }
+
+      const slice = filteredProducts.slice(0, visibleCount);
+      container.innerHTML = slice.map((item) => `
+        <button type="button" class="showcase-item" onclick="selectProductByIndex(${item._idx})">
+          <div class="showcase-meta">
+            <div class="showcase-name">${item.nama || "Produk tanpa nama"}</div>
+            <div class="showcase-code">${item.barcode ? "Barcode: " + item.barcode : "Tanpa barcode"}</div>
+          </div>
+          <div class="showcase-price">${item.hargaFormatted}${item.satuan ? "/" + item.satuan : ""}</div>
+        </button>
+      `).join("");
+
+      const remaining = filteredProducts.length - slice.length;
+      if (remaining > 0) {
+        loadMoreWrap.style.display = "block";
+        btnLoadMore.textContent = `Muat ${Math.min(PAGE_SIZE, remaining)} Produk Lagi (Sisa ${remaining})`;
+      } else {
+        loadMoreWrap.style.display = "none";
+      }
+    }
+
+    function loadMoreShowcase() {
+      visibleCount += PAGE_SIZE;
+      renderShowcase(false);
+    }
+
+    function setShowcaseOpen(open) {
+      isShowcaseOpen = open;
+      const box = document.getElementById("showcaseBox");
+      const btn = document.getElementById("btnShowcase");
+      if (open) {
+        box.classList.add("show");
+        btn.textContent = "Tutup Etalase Harga";
+        renderShowcase(false);
+      } else {
+        box.classList.remove("show");
+        btn.textContent = "Lihat Etalase Harga";
+      }
+    }
+
+    function toggleShowcase() {
+      if (!isShowcaseOpen) {
+        const q = document.getElementById("manualInput").value.trim().toLowerCase();
+        filteredProducts = q
+          ? products.filter(p => p.namaLower.includes(q) || p.barcodeLower.includes(q))
+          : products;
+        setShowcaseOpen(true);
+      } else {
+        setShowcaseOpen(false);
+      }
+    }
+
+    function selectProductByIndex(idx) {
+      const item = products[idx];
+      if (!item) return;
+      showProduct(item);
+      stopScanner();
+      setShowcaseOpen(false);
+    }
+
     async function loadProducts() {
       const statusBar = document.getElementById("statusBar");
       try {
         const res = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
         const csvText = await res.text();
         const rows = parseCSV(csvText);
-        products = rows.slice(1).map(r => ({
-          barcode: (r[0] || "").trim(),
-          nama: (r[1] || "").trim(),
-          satuan: (r[2] || "").trim(),
-          harga: (r[3] || "").trim(),
-          foto: (r[4] || "").trim()
-        })).filter(p => p.barcode || p.nama);
+        products = rows.slice(1).map((r, idx) => {
+          const barcode = (r[0] || "").trim();
+          const nama = (r[1] || "").trim();
+          const satuan = (r[2] || "").trim();
+          const harga = (r[3] || "").trim();
+          const foto = (r[4] || "").trim();
+          return {
+            _idx: idx,
+            barcode,
+            nama,
+            satuan,
+            harga,
+            foto,
+            barcodeLower: barcode.toLowerCase(),
+            namaLower: nama.toLowerCase(),
+            hargaFormatted: formatRupiah(harga)
+          };
+        }).filter(p => p.barcode || p.nama);
+
+        filteredProducts = products;
         statusBar.textContent = `Siap! ${products.length} produk dimuat dari Google Sheets`;
       } catch (err) {
         statusBar.textContent = "Gagal memuat Google Sheets. Cek link CSV & koneksi.";
@@ -382,7 +570,7 @@
       document.getElementById("notFound").classList.remove("show");
       document.getElementById("resBarcode").textContent = "Barcode: " + item.barcode;
       document.getElementById("resName").textContent = item.nama;
-      document.getElementById("resPrice").textContent = formatRupiah(item.harga);
+      document.getElementById("resPrice").textContent = item.hargaFormatted;
       document.getElementById("resUnit").textContent = item.satuan ? "/" + item.satuan : "";
       document.getElementById("resImg").src = formatImageUrl(item.foto);
       document.getElementById("resultCard").classList.add("show");
@@ -390,7 +578,7 @@
 
     function findByCode(code) {
       const target = code.trim().toLowerCase();
-      const found = products.find(p => p.barcode.toLowerCase() === target);
+      const found = products.find(p => p.barcodeLower === target);
       if (found) {
         showProduct(found);
         stopScanner();
@@ -400,18 +588,38 @@
       }
     }
 
+    function debouncedSearchInput() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        const q = document.getElementById("manualInput").value.trim().toLowerCase();
+        if (!q) {
+          filteredProducts = products;
+          if (isShowcaseOpen) renderShowcase(true);
+          return;
+        }
+        filteredProducts = products.filter(p => p.namaLower.includes(q) || p.barcodeLower.includes(q));
+        if (!isShowcaseOpen) setShowcaseOpen(true);
+        renderShowcase(true);
+      }, 150);
+    }
+
     function searchManual() {
+      clearTimeout(debounceTimer);
       const q = document.getElementById("manualInput").value.trim().toLowerCase();
       if (!q) return;
-      const found = products.find(p =>
-        p.barcode.toLowerCase() === q ||
-        p.nama.toLowerCase().includes(q)
-      );
-      if (found) {
-        showProduct(found);
+      const matches = products.filter(p => p.barcodeLower === q || p.namaLower.includes(q));
+      if (matches.length === 1) {
+        showProduct(matches[0]);
         stopScanner();
+        setShowcaseOpen(false);
+      } else if (matches.length > 1) {
+        document.getElementById("notFound").classList.remove("show");
+        filteredProducts = matches;
+        renderShowcase(true);
+        setShowcaseOpen(true);
       } else {
         document.getElementById("resultCard").classList.remove("show");
+        setShowcaseOpen(false);
         document.getElementById("notFound").classList.add("show");
       }
     }
@@ -450,6 +658,8 @@
       document.getElementById("resultCard").classList.remove("show");
       document.getElementById("notFound").classList.remove("show");
       document.getElementById("manualInput").value = "";
+      filteredProducts = products;
+      visibleCount = PAGE_SIZE;
       startScanner();
     }
 
