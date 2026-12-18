@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SURYAMART BANDUNG - Cek Harga Produk</title>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 
@@ -515,7 +517,7 @@
       </div>
       <div class="brand-tag">SURYAMART BANDUNG</div>
       <h1>Cek Harga Produk</h1>
-      <p>Pilih produk ke keranjang, lalu kirim list belanja ke WA admin</p>
+      <p>Pilih produk ke keranjang, lalu unduh nota PDF &amp; kirim ke WA admin</p>
     </header>
 
     <div id="statusBar" class="status-bar">Memuat data produk...</div>
@@ -577,7 +579,7 @@
       </div>
     </div>
 
-    <footer>Cek harga &amp; list belanja via WA &bull; SURYAMART BANDUNG</footer>
+    <footer>Cek harga &amp; nota belanja via WA &bull; SURYAMART BANDUNG</footer>
   </div>
 
   <div class="cart-bar">
@@ -602,18 +604,19 @@
       <div id="cartItemsContainer" class="cart-items"></div>
 
       <div class="cart-summary-note">
-        Estimasi awal: <strong id="modalTotalText">Rp 0</strong>. Stok real dicek admin toko di WA; pembayaran QRIS/transfer setelah list fix.
+        Estimasi awal: <strong id="modalTotalText">Rp 0</strong>. Stok real dicek admin toko di WA; pembayaran QRIS/transfer/COD setelah list fix.
       </div>
 
-      <div style="display:flex; gap:8px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="btn btn-glass" style="flex:0 0 auto;" onclick="clearCart()">Kosongkan</button>
-        <button type="button" class="btn btn-wa" onclick="sendCartToWa()">Kirim List ke WA Admin</button>
+        <button type="button" class="btn btn-blue" onclick="downloadReceiptPdf()">Unduh Nota PDF</button>
+        <button type="button" class="btn btn-wa" onclick="downloadPdfAndOpenWa()">PDF + WA Admin</button>
       </div>
     </div>
   </div>
 
   <script>
-    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRcMPR7-4HsN27Bs6YZwxooYvmNjVofH1wMbYqXOhRZ-Ecr66OXurGitckTQF85EqlN-EzhfVQExWuN/pub?gid=466223287&single=true&output=csv";
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRcMPR7-4HsN27Bs6YZwxooYvmNjVofH1wMbYqX0hRZ-Ecr660XurGitckTQF85EqIN-EzhfVQExWuN/pub?gid=466223287&single=true&output=csv";
     const WA_ADMIN_NUMBER = "628563566724"; // Ganti dengan nomor WA admin (format 62...)
     const CART_STORAGE_KEY = "suryamart_cart_v1";
     const PAGE_SIZE = 20;
@@ -666,6 +669,11 @@
       }
       if (cell || row.length) { row.push(cell.trim()); rows.push(row); }
       return rows;
+    }
+
+    function isCodeGarbage(str) {
+      const s = String(str || "");
+      return /function\s*\(|=>|__webpack|Object\.defineProperty|prototype\./i.test(s);
     }
 
     function saveCartState() {
@@ -781,43 +789,186 @@
       document.getElementById("cartModalBackdrop").classList.remove("show");
     }
 
-    function buildWaMessage() {
-      const buyerName = (document.getElementById("buyerNameInput").value || "").trim();
-      const lines = [
-        "Halo Admin *SURYAMART BANDUNG*, saya ingin konfirmasi list belanja (mohon cek ketersediaan stok dulu):",
-        buyerName ? `Nama: ${buyerName}` : "",
-        "",
-        "*Daftar Produk:*"
-      ].filter(Boolean);
-
-      let totalEst = 0;
-      cart.forEach((item, i) => {
-        const sub = item.hargaNum * item.qty;
-        totalEst += sub;
-        const unitLabel = item.satuan ? `/${item.satuan}` : "";
-        const codeLabel = item.barcode ? ` [${item.barcode}]` : "";
-        lines.push(`${i + 1}. ${item.nama}${codeLabel} — ${item.qty}x @ ${formatRupiah(item.hargaNum)}${unitLabel}`);
+    function loadImageAsDataUrl(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            resolve({
+              dataUrl: canvas.toDataURL("image/png"),
+              ratio: img.naturalWidth / img.naturalHeight
+            });
+          } catch (e) {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = src;
       });
-
-      lines.push(
-        "",
-        `Estimasi awal: *${formatRupiah(totalEst)}*`,
-        "Mohon info produk yang ready & yang kosong. Setelah list fix, saya siap bayar via QRIS / transfer."
-      );
-      return lines.join("\n");
     }
 
-    function sendCartToWa() {
+    async function generateReceiptPdf() {
       if (!cart.length) {
         alert("Keranjang masih kosong.");
-        return;
+        return null;
       }
+
+      const { jsPDF } = window.jspdf;
+      const buyerName = (document.getElementById("buyerNameInput").value || "").trim() || "Pelanggan";
+      const now = new Date();
+      const tglStr = now.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+      const jamStr = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+
+      const estHeight = Math.max(130, 88 + (cart.length * 14));
+      const doc = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: [80, estHeight]
+      });
+
+      let y = 8;
+
+      const logo = await loadImageAsDataUrl("LOGO SURYAMART BANDUNG.png");
+      if (logo && logo.dataUrl) {
+        const logoH = 11;
+        const logoW = Math.min(44, logoH * logo.ratio);
+        doc.addImage(logo.dataUrl, "PNG", (80 - logoW) / 2, y, logoW, logoH);
+        y += logoH + 3;
+      }
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(12, 74, 110);
+      doc.text("SURYAMART BANDUNG", 40, y, { align: "center" });
+      y += 4;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.2);
+      doc.setTextColor(71, 85, 105);
+      doc.text("List Pesanan (Menunggu Cek Stok)", 40, y, { align: "center" });
+      y += 4;
+
+      doc.setDrawColor(148, 163, 184);
+      doc.setLineDashPattern([1, 1], 0);
+      doc.line(5, y, 75, y);
+      y += 4;
+
+      doc.setFontSize(7.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`Nama   : ${buyerName}`, 5, y);
+      y += 3.8;
+      doc.text(`Tanggal: ${tglStr}, ${jamStr} WIB`, 5, y);
+      y += 3.5;
+
+      doc.line(5, y, 75, y);
+      doc.setLineDashPattern([], 0);
+      y += 2;
+
+      let totalEst = 0;
+      const bodyRows = cart.map((item, i) => {
+        const sub = item.hargaNum * item.qty;
+        totalEst += sub;
+        const kode = item.barcode ? `\n[${item.barcode}]` : "";
+        return [
+          `${i + 1}. ${item.nama}${kode}`,
+          `${item.qty}x`,
+          formatRupiah(sub)
+        ];
+      });
+
+      doc.autoTable({
+        startY: y,
+        head: [["Produk", "Qty", "Subtotal"]],
+        body: bodyRows,
+        margin: { left: 4, right: 4 },
+        styles: {
+          fontSize: 6.8,
+          cellPadding: 1.8,
+          textColor: [15, 23, 42],
+          lineColor: [226, 232, 240],
+          lineWidth: 0.2
+        },
+        headStyles: {
+          fillColor: [2, 132, 199],
+          textColor: [255, 255, 255],
+          fontStyle: "bold",
+          halign: "left"
+        },
+        columnStyles: {
+          0: { cellWidth: 42 },
+          1: { cellWidth: 10, halign: "center" },
+          2: { cellWidth: 20, halign: "right" }
+        },
+        theme: "grid"
+      });
+
+      let finalY = doc.lastAutoTable.finalY + 5;
+
+      doc.setFillColor(224, 242, 254);
+      doc.roundedRect(4, finalY - 3, 72, 10, 1.5, 1.5, "F");
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.2);
+      doc.setTextColor(12, 74, 110);
+      doc.text("ESTIMASI TOTAL:", 7, finalY + 3.2);
+      doc.text(formatRupiah(totalEst), 73, finalY + 3.2, { align: "right" });
+
+      finalY += 12;
+
+      doc.setFont("helvetica", "italic");
+      doc.setFontSize(6.6);
+      doc.setTextColor(71, 85, 105);
+      doc.text("*Stok real akan dicek admin di toko.", 40, finalY, { align: "center" });
+      finalY += 3.3;
+      doc.text("*Pembayaran QRIS / Transfer / COD setelah list fix.", 40, finalY, { align: "center" });
+      finalY += 4.5;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.2);
+      doc.setTextColor(2, 132, 199);
+      doc.text("Terima kasih sudah berbelanja!", 40, finalY, { align: "center" });
+
+      const safeName = buyerName.replace(/[^a-zA-Z0-9]/g, "_").slice(0, 15);
+      const fileName = `Nota_Suryamart_${safeName}.pdf`;
+      return { doc, fileName, totalEst };
+    }
+
+    async function downloadReceiptPdf() {
+      const result = await generateReceiptPdf();
+      if (!result) return;
+      result.doc.save(result.fileName);
+    }
+
+    async function downloadPdfAndOpenWa() {
+      const result = await generateReceiptPdf();
+      if (!result) return;
+
+      result.doc.save(result.fileName);
+
+      const buyerName = (document.getElementById("buyerNameInput").value || "").trim();
+      const lines = [
+        "Halo Admin *SURYAMART BANDUNG*, saya sudah unduh nota list belanja (PDF) dan akan segera saya lampirkan di chat ini.",
+        buyerName ? `Nama: ${buyerName}` : "",
+        `Estimasi awal: *${formatRupiah(result.totalEst)}*`,
+        "",
+        "Mohon bantu cek stok real produknya ya. Terima kasih!"
+      ].filter(Boolean);
+
       const cleanPhone = WA_ADMIN_NUMBER.replace(/[^\d]/g, "");
-      const text = encodeURIComponent(buildWaMessage());
+      const text = encodeURIComponent(lines.join("\n"));
       const url = cleanPhone
         ? `https://wa.me/${cleanPhone}?text=${text}`
         : `https://wa.me/?text=${text}`;
-      window.open(url, "_blank", "noopener");
+
+      setTimeout(() => {
+        window.open(url, "_blank", "noopener");
+      }, 450);
     }
 
     function renderShowcase(resetPaging = false) {
@@ -898,6 +1049,10 @@
       try {
         const res = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
         const csvText = await res.text();
+        if (/<!doctype html>|<html/i.test(csvText)) {
+          statusBar.textContent = "Link CSV mengembalikan halaman HTML, bukan CSV.";
+          return;
+        }
         const rows = parseCSV(csvText);
         products = rows.slice(1).map((r, idx) => {
           const barcode = (r[0] || "").trim();
@@ -918,7 +1073,7 @@
             namaLower: nama.toLowerCase(),
             hargaFormatted: formatRupiah(harga)
           };
-        }).filter(p => p.barcode || p.nama);
+        }).filter(p => (p.barcode || p.nama) && !isCodeGarbage(p.barcode) && !isCodeGarbage(p.nama));
 
         filteredProducts = products;
         statusBar.textContent = `Siap! ${products.length} produk dimuat dari Google Sheets`;
