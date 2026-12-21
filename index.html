@@ -505,6 +505,52 @@
       padding: 8px 12px 12px;
       border-top: 1px solid rgba(2, 132, 199, 0.16);
     }
+    .mode-hub {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 10px 0 14px;
+}
+
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 10px;
+  border-radius: 12px;
+  border: 2px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0c4a6e;
+  font-weight: 800;
+  font-size: 0.88rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mode-card .icon {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.mode-card small {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #475569;
+}
+
+.mode-card.active {
+  background: #0369a1;
+  border-color: #0369a1;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(3, 105, 161, 0.25);
+}
+
+.mode-card.active small {
+  color: #e0f2fe;
+}
   </style>
 </head>
 <body>
@@ -519,7 +565,19 @@
       <h1>Cek Harga Produk</h1>
       <p>Pilih produk ke keranjang, lalu unduh nota PDF &amp; kirim ke WA admin</p>
     </header>
+<div class="mode-hub">
+  <button type="button" id="tabScanBtn" class="mode-card active" onclick="switchMode('scan')">
+    <span class="icon">📷</span>
+    <span>Cek Harga / Scan</span>
+    <small>Scan barcode atau ketik</small>
+  </button>
 
+  <button type="button" id="tabEtalaseBtn" class="mode-card" onclick="switchMode('etalase')">
+    <span class="icon">🛍️</span>
+    <span>Etalase Produk</span>
+    <small>Lihat & pilih barang</small>
+  </button>
+</div>
     <div id="statusBar" class="status-bar">Memuat data produk...</div>
 
     <div class="content">
@@ -1277,6 +1335,28 @@
         triggerBtn.textContent = "Kirim Link Nota ke WA";
       }
     }
+    function switchMode(mode) {
+  const scanBtn = document.getElementById("tabScanBtn");
+  const etalaseBtn = document.getElementById("tabEtalaseBtn");
+  const etalaseSec = document.getElementById("etalaseSection");
+
+  if (mode === "etalase") {
+    if (scanBtn) scanBtn.classList.remove("active");
+    if (etalaseBtn) etalaseBtn.classList.add("active");
+    if (typeof openCatalogSection === "function") {
+      openCatalogSection();
+    } else if (etalaseSec) {
+      etalaseSec.style.display = "block";
+      etalaseSec.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  } else {
+    if (etalaseBtn) etalaseBtn.classList.remove("active");
+    if (scanBtn) scanBtn.classList.add("active");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    const input = document.getElementById("manualInput");
+    if (input) input.focus();
+  }
+}
   </script>
 </body>
 </html>
