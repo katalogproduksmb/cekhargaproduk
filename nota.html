@@ -10,6 +10,12 @@
     .nota-card { width: 100%; max-width: 440px; background: #ffffff; border-radius: 14px; padding: 16px; border: 1px solid #bae6fd; box-shadow: 0 8px 24px rgba(2, 132, 199, 0.12); }
     .head { text-align: center; border-bottom: 1px dashed #94a3b8; padding-bottom: 12px; margin-bottom: 12px; }
     .head img { max-height: 40px; margin-bottom: 6px; object-fit: contain; }
+    .status-wrap { text-align: center; margin-bottom: 12px; }
+    .badge { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.3px; }
+    .badge-wait { background: #fef3c7; color: #92400e; }
+    .badge-proc { background: #e0f2fe; color: #075985; }
+    .badge-paid { background: #dcfce7; color: #166534; }
+    .badge-cancel { background: #fee2e2; color: #991b1b; }
     .meta { font-size: 0.82rem; color: #334155; margin-bottom: 12px; line-height: 1.5; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 12px; }
     th, td { padding: 7px 6px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
@@ -17,9 +23,13 @@
     .right { text-align: right; }
     .total-box { background: #e0f2fe; color: #0c4a6e; padding: 10px 12px; border-radius: 10px; display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 12px; }
     .note { font-size: 0.76rem; color: #475569; line-height: 1.4; margin-bottom: 12px; }
-    .actions { display: flex; gap: 8px; }
-    .btn { flex: 1; padding: 10px; border-radius: 9px; border: 0; font-weight: 700; cursor: pointer; font-size: 0.86rem; }
+    .actions { display: flex; flex-direction: column; gap: 8px; }
+    .row-btn { display: flex; gap: 8px; }
+    .btn { flex: 1; padding: 10px; border-radius: 9px; border: 0; font-weight: 700; cursor: pointer; font-size: 0.84rem; text-align: center; text-decoration: none; display: inline-block; }
     .btn-print { background: #0284c7; color: #fff; }
+    .btn-wa { background: #16a34a; color: #fff; }
+    .btn-copy { background: #e2e8f0; color: #0f172a; }
+    .btn-back { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
     @media print {
       body { background: #fff; padding: 0; }
       .nota-card { box-shadow: none; border: 0; max-width: 100%; }
@@ -35,6 +45,7 @@
       <div style="font-size:0.78rem; color:#64748b;">Nota List Belanja (Cek Stok Admin)</div>
     </div>
 
+    <div id="statusWrap" class="status-wrap"></div>
     <div id="metaBox" class="meta">Memuat data nota...</div>
 
     <table>
@@ -55,19 +66,53 @@
     </div>
 
     <div class="note">
-      *Admin: centang/tandai item yang ready atau kosong di rekap chat WA, lalu kirim info pembayaran QRIS / transfer.
+      *Admin: centang/tandai item yang ready atau kosong di rekap chat WA, lalu kirim info pembayaran QRIS / transfer. Refresh halaman ini untuk cek update status terbaru.
     </div>
 
     <div class="actions">
       <button class="btn btn-print" onclick="window.print()">Cetak / Simpan PDF</button>
+      <a id="waAdminBtn" class="btn btn-wa" href="https://wa.me/628563566724" target="_blank" rel="noopener">Chat Admin WA</a>
+      <div class="row-btn">
+        <button class="btn btn-copy" onclick="copyNotaLink(this)">Salin Link Nota</button>
+        <a class="btn btn-back" href="index.html">Kembali ke Katalog</a>
+      </div>
     </div>
   </div>
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwONF3qRDDkm0WKj0ee7dKVKR1a53--bJnZvhoCcIDYj_0eVfD_VnCQgZGBz8GANcDW/exec";
+    const WA_ADMIN_NUMBER = "628563566724";
+
+    function escHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function rupiah(n) {
       return "Rp " + Number(n || 0).toLocaleString("id-ID");
+    }
+
+    function getStatusBadge(status) {
+      const s = String(status || "MENUNGGU_CEK_STOK").toUpperCase();
+      let cls = "badge-wait";
+      if (s.includes("DIPROSES") || s.includes("SIAP_BAYAR")) cls = "badge-proc";
+      else if (s.includes("LUNAS") || s.includes("SELESAI")) cls = "badge-paid";
+      else if (s.includes("BATAL")) cls = "badge-cancel";
+      return `<span class="badge ${cls}">${escHtml(s.replaceAll("_", " "))}</span>`;
+    }
+
+    async function copyNotaLink(btn) {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        btn.textContent = "Link Tersalin!";
+        setTimeout(() => (btn.textContent = "Salin Link Nota"), 1800);
+      } catch (e) {
+        prompt("Salin link nota ini:", location.href);
+      }
     }
 
     (async function init() {
@@ -86,19 +131,26 @@
         }
         const o = data.order;
         const tgl = new Date(o.createdAt).toLocaleString("id-ID");
-        metaBox.innerHTML = `<strong>ID:</strong> ${o.id}<br><strong>Pembeli:</strong> ${o.buyerName}<br><strong>Waktu:</strong> ${tgl}`;
+        document.getElementById("statusWrap").innerHTML = getStatusBadge(o.status);
+        metaBox.innerHTML = `<strong>ID:</strong> ${escHtml(o.id)}<br><strong>Pembeli:</strong> ${escHtml(o.buyerName)}<br><strong>Waktu:</strong> ${escHtml(tgl)}`;
 
         const tbody = document.getElementById("itemsBody");
-        tbody.innerHTML = o.items.map((it, idx) => `
+        tbody.innerHTML = (o.items || []).map((it, idx) => `
           <tr>
-            <td><strong>${idx + 1}. ${it.nama}</strong><br><span style="font-size:0.72rem;color:#64748b;">${it.barcode || "-"}</span></td>
-            <td>${it.qty}x</td>
+            <td><strong>${idx + 1}. ${escHtml(it.nama)}</strong><br><span style="font-size:0.72rem;color:#64748b;">${escHtml(it.barcode || "-")}</span></td>
+            <td>${Number(it.qty || 0)}x</td>
             <td class="right">${rupiah((it.hargaNum || 0) * (it.qty || 0))}</td>
             <td><input type="checkbox" aria-label="Ready" /></td>
           </tr>
         `).join("");
 
         document.getElementById("totalText").textContent = rupiah(o.totalEst);
+
+        const waAdminBtn = document.getElementById("waAdminBtn");
+        if (waAdminBtn) {
+          const msg = `Halo Admin *SURYAMART BANDUNG*, saya mau tanya status nota *${o.id}* atas nama *${o.buyerName}*.`;
+          waAdminBtn.href = `https://wa.me/${WA_ADMIN_NUMBER}?text=${encodeURIComponent(msg)}`;
+        }
       } catch (e) {
         metaBox.textContent = "Gagal memuat nota.";
       }
