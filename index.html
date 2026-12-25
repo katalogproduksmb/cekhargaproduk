@@ -1176,10 +1176,9 @@
       }
 
       if (orderId) {
-        showToast(`Nota ${orderId} berhasil dibuat!`);
-        if (confirm("Link nota sudah siap dikirim ke WA. Kosongkan keranjang sekarang?")) {
-          clearCart();
-        }
+        showToast(`Nota ${orderId} dibuat & keranjang dikosongkan!`);
+        clearCart();
+        closeCartModal();
       }
 
       if (triggerBtn) {
