@@ -130,7 +130,11 @@
           return;
         }
         const o = data.order;
-        const tgl = new Date(o.createdAt).toLocaleString("id-ID");
+        const rawDate = String(o.createdAt || "").trim();
+        const parsedDate = new Date(rawDate);
+        const tgl = isNaN(parsedDate.getTime())
+          ? rawDate
+          : parsedDate.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
         document.getElementById("statusWrap").innerHTML = getStatusBadge(o.status);
         metaBox.innerHTML = `<strong>ID:</strong> ${escHtml(o.id)}<br><strong>Pembeli:</strong> ${escHtml(o.buyerName)}<br><strong>Waktu:</strong> ${escHtml(tgl)}`;
 
