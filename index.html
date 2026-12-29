@@ -308,6 +308,18 @@
       cursor: pointer;
     }
 
+    .checkout-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .checkout-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      min-height: 18px;
+    }
+
     .empty {
       text-align: center;
       color: var(--muted);
@@ -355,14 +367,20 @@
         <span>Estimasi Total</span>
         <span id="cartTotal">Rp 0</span>
       </div>
-      <button id="checkoutWaBtn" class="checkout-btn" type="button">Kirim Pesanan via WhatsApp</button>
+      <button id="checkoutWaBtn" class="checkout-btn" type="button">Buat Nota &amp; Kirim WhatsApp</button>
+      <div id="checkoutStatus" class="checkout-note"></div>
     </aside>
   </div>
 
   <script>
-    // Ganti dengan URL CSV Google Sheets (Sheet2 published as CSV) atau endpoint JSON katalog
-    const CATALOG_CSV_URL = "";
+    const SPREADSHEET_ID = "1KjFESIEhW3y6MYHtQDqkzuoUvnHajtLilOxtM_qqbIU";
+    const SHEET2_GID = "466223287";
+    const CATALOG_CSV_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${SHEET2_GID}`;
+    const ORDER_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzi1-9C_jhJiohoYiQXE90UEjJ2bAUOkcnH06FtbA-qSxb3XcBUdGZbJoYdupaT7P2o/exec";
+    const NOTA_PAGE_URL = "nota.html";
     const WHATSAPP_NUMBER = "6280000000000"; // ganti dengan nomor WA toko (format 62...)
+    const CART_STORAGE_KEY = "suryamart_cart_v1";
+
     const FALLBACK_IMG = "data:image/svg+xml;utf8," + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
         <rect width="400" height="400" fill="#eef2f6"/>
@@ -370,18 +388,10 @@
       </svg>`
     );
 
-    // Data awal fallback jika CATALOG_CSV_URL kosong
-    const SAMPLE_PRODUCTS = [
-      { barcode: "8888166603615", name: "KHONG GUAN RED MINI/6", unit: "PCS", price: 62000, photo: "", category: "Biskuit & Wafer" },
-      { barcode: "8992952925659", name: "CHO CHO WAFER STICK RADJA CAR 670GR/6", unit: "PCS", price: 40500, photo: "", category: "Biskuit & Wafer" },
-      { barcode: "8992952952228", name: "BELLA SELAI SPREAD CSHEWNT JAR 300 GR", unit: "PCS", price: 33500, photo: "", category: "Selai & Olesan" },
-      { barcode: "8993053175066", name: "LIVI ECO PREMIUM FACIAL TISSUE 770S/12", unit: "PCS", price: 29900, photo: "", category: "Kebutuhan Rumah" }
-    ];
-
     let products = [];
     let activeCategory = "Semua";
     let searchQuery = "";
-    let cart = [];
+    let cart = loadSavedCart();
 
     const categoryBar = document.getElementById("categoryBar");
     const catalogGrid = document.getElementById("catalogGrid");
@@ -392,6 +402,24 @@
     const cartTotal = document.getElementById("cartTotal");
     const cartItemsEl = document.getElementById("cartItems");
     const cartBackdrop = document.getElementById("cartBackdrop");
+    const checkoutWaBtn = document.getElementById("checkoutWaBtn");
+    const checkoutStatus = document.getElementById("checkoutStatus");
+
+    function loadSavedCart() {
+      try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        const parsed = JSON.parse(raw || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function saveCart() {
+      try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+      } catch (err) {}
+    }
 
     function formatRupiah(num) {
       return "Rp " + Number(num || 0).toLocaleString("id-ID");
@@ -448,24 +476,22 @@
     }
 
     async function loadCatalog() {
-      if (!CATALOG_CSV_URL) {
-        products = SAMPLE_PRODUCTS;
-        statusText.textContent = "Mode contoh (isi CATALOG_CSV_URL untuk Sheet2)";
-        renderCategories();
-        renderGrid();
-        return;
-      }
-
+      statusText.textContent = "Memuat Sheet2 dari KATALOG PRODUK SMB...";
       try {
-        const res = await fetch(CATALOG_CSV_URL, { cache: "no-store" });
+        const sep = CATALOG_CSV_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${CATALOG_CSV_URL}${sep}_t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
+        if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
+          throw new Error("Sheet belum bisa diakses publik (cek Bagikan -> Publikasikan ke web)");
+        }
         const lines = text.split(/\r?\n/).filter(Boolean);
         const rows = lines.map(parseCSVLine);
         products = mapRowsToProducts(rows);
         statusText.textContent = "Sinkron dengan KATALOG PRODUK SMB (Sheet2)";
       } catch (err) {
-        products = SAMPLE_PRODUCTS;
-        statusText.textContent = "Gagal memuat CSV, menampilkan data contoh";
+        products = [];
+        statusText.textContent = `Gagal memuat Sheet2: ${err.message}`;
       }
 
       renderCategories();
@@ -506,7 +532,7 @@
       totalShown.textContent = `${filtered.length} produk`;
 
       if (!filtered.length) {
-        catalogGrid.innerHTML = `<div class="empty">Tidak ada produk yang cocok dengan filter/pencarian.</div>`;
+        catalogGrid.innerHTML = `<div class="empty">Tidak ada produk yang cocok atau Sheet2 belum dapat diakses publik.</div>`;
         return;
       }
 
@@ -543,6 +569,7 @@
       } else {
         cart.push({ ...prod, qty: 1 });
       }
+      saveCart();
       renderCart();
     }
 
@@ -551,6 +578,7 @@
       if (idx === -1) return;
       cart[idx].qty += delta;
       if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      saveCart();
       renderCart();
     }
 
@@ -559,6 +587,7 @@
       const totalAmt = cart.reduce((s, i) => s + i.qty * i.price, 0);
       cartCount.textContent = totalQty;
       cartTotal.textContent = formatRupiah(totalAmt);
+      checkoutWaBtn.disabled = cart.length === 0;
 
       if (!cart.length) {
         cartItemsEl.innerHTML = `<div class="empty">Keranjang masih kosong.</div>`;
@@ -629,20 +658,65 @@
       if (e.target === cartBackdrop) cartBackdrop.classList.remove("open");
     });
 
-    document.getElementById("checkoutWaBtn").addEventListener("click", () => {
+    checkoutWaBtn.addEventListener("click", async () => {
       if (!cart.length) return;
-      const buyer = document.getElementById("buyerName").value.trim() || "Pelanggan";
-      const lines = cart.map((i, idx) =>
+
+      const buyerNameInput = document.getElementById("buyerName");
+      const buyerName = buyerNameInput.value.trim() || "Pelanggan";
+      const itemsSnapshot = cart.map(i => ({
+        barcode: i.barcode,
+        name: i.name,
+        unit: i.unit,
+        price: i.price,
+        qty: i.qty
+      }));
+      const totalEst = itemsSnapshot.reduce((s, i) => s + i.qty * i.price, 0);
+      let orderId = "";
+
+      checkoutWaBtn.disabled = true;
+      checkoutStatus.textContent = "Menyimpan nota ke NOTA SURYAMART...";
+
+      if (ORDER_WEBAPP_URL) {
+        try {
+          const resp = await fetch(ORDER_WEBAPP_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              buyerName,
+              totalEst,
+              items: itemsSnapshot
+            })
+          });
+          const data = await resp.json();
+          if (data && data.ok && data.id) {
+            orderId = data.id;
+            cart = [];
+            saveCart();
+            buyerNameInput.value = "";
+            renderCart();
+          }
+        } catch (err) {
+          checkoutStatus.textContent = "Gagal simpan nota ke server, tetap lanjut ke WhatsApp.";
+        }
+      }
+
+      const lines = itemsSnapshot.map((i, idx) =>
         `${idx + 1}. ${i.name} (${i.qty} x ${formatRupiah(i.price)})`
       );
-      const totalAmt = cart.reduce((s, i) => s + i.qty * i.price, 0);
+      const baseDir = location.origin ? location.href.replace(/[^/]*$/, "") : "";
+      const notaUrl = orderId ? `${baseDir}${NOTA_PAGE_URL}?id=${encodeURIComponent(orderId)}` : "";
       const text = [
-        `Halo Suryamart Bandung, saya *${buyer}* mau pesan:`,
+        `Halo Suryamart Bandung, saya *${buyerName}* mau pesan:`,
+        ...(orderId ? [`No. Nota: *${orderId}*`, `Link Nota: ${notaUrl}`] : []),
         ...lines,
-        `Estimasi Total: *${formatRupiah(totalAmt)}*`
+        `Estimasi Total: *${formatRupiah(totalEst)}*`
       ].join("\n");
-      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
-      window.open(url, "_blank", "noopener");
+
+      checkoutStatus.textContent = orderId
+        ? `Nota ${orderId} tersimpan & keranjang dikosongkan.`
+        : "Membuka WhatsApp...";
+      checkoutWaBtn.disabled = cart.length === 0;
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
     });
 
     renderCart();
